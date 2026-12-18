@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/media"
 )
 
@@ -31,7 +32,7 @@ import (
 // that needs to tell "done" from "cancelled" after the close reads Job.State().
 type Manager interface {
 	// Probe resolves a URL into metadata and the list of downloadable formats.
-	Probe(ctx context.Context, rawURL string) (media.MediaInfo, error)
+	Probe(ctx context.Context, rawURL string, cfg config.Config) (media.MediaInfo, error)
 
 	// Start validates req and begins downloading. It returns immediately; the
 	// caller ranges over the channel for progress.
@@ -53,7 +54,7 @@ type Manager interface {
 type NoopManager struct{}
 
 // Probe implements Manager.
-func (NoopManager) Probe(context.Context, string) (media.MediaInfo, error) {
+func (NoopManager) Probe(context.Context, string, config.Config) (media.MediaInfo, error) {
 	return media.MediaInfo{}, ErrNotImplemented
 }
 
@@ -106,8 +107,8 @@ type Engine struct {
 }
 
 // Probe implements Manager.
-func (e *Engine) Probe(ctx context.Context, rawURL string) (media.MediaInfo, error) {
-	return e.Prober.Probe(ctx, rawURL)
+func (e *Engine) Probe(ctx context.Context, rawURL string, cfg config.Config) (media.MediaInfo, error) {
+	return e.Prober.Probe(ctx, rawURL, cfg)
 }
 
 // Start implements Manager.

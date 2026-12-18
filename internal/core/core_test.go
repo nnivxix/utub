@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/media"
 )
 
@@ -201,7 +202,7 @@ func TestNoopManagerReturnsErrNotImplemented(t *testing.T) {
 	var manager Manager = NoopManager{}
 	ctx := context.Background()
 
-	if _, err := manager.Probe(ctx, "https://youtu.be/dQw4w9WgXcQ"); !errors.Is(err, ErrNotImplemented) {
+	if _, err := manager.Probe(ctx, "https://youtu.be/dQw4w9WgXcQ", config.Config{}); !errors.Is(err, ErrNotImplemented) {
 		t.Errorf("Probe() error = %v, want ErrNotImplemented", err)
 	}
 	if _, _, err := manager.Start(Request{}); !errors.Is(err, ErrNotImplemented) {
@@ -224,7 +225,7 @@ func TestEngineProbeDelegatesToTheProber(t *testing.T) {
 	var calls []call
 	engine := &Engine{Prober: Prober{Run: stubRunner(fixture(t, "video.json"), nil, nil, &calls)}}
 
-	info, err := engine.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	info, err := engine.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 	if err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}
@@ -245,7 +246,7 @@ func TestEngineProbeDelegatesToTheProber(t *testing.T) {
 func TestNoopManagerProbeReturnsZeroMediaInfo(t *testing.T) {
 	t.Parallel()
 
-	info, err := NoopManager{}.Probe(context.Background(), "https://youtu.be/dQw4w9WgXcQ")
+	info, err := NoopManager{}.Probe(context.Background(), "https://youtu.be/dQw4w9WgXcQ", config.Config{})
 	if !errors.Is(err, ErrNotImplemented) {
 		t.Fatalf("error = %v, want ErrNotImplemented", err)
 	}

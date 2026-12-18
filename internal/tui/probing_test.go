@@ -135,7 +135,8 @@ func TestHumanProbeError(t *testing.T) {
 		err  error
 		want string
 	}{
-		{core.ErrBotCheck, "sign-in"},
+		{core.ErrBotCheck, "Copy Value"},
+		{core.ErrNoFormats, "yt-dlp -U"},
 		{core.ErrPrivate, "private"},
 		{core.ErrAgeRestricted, "age-restricted"},
 		{core.ErrGeoBlocked, "region"},

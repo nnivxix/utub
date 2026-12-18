@@ -256,8 +256,9 @@ func (r *root) beginProbe(ref media.Ref) tea.Cmd {
 	r.probeCancel = cancel
 
 	manager := r.deps.Manager
+	cfg := r.deps.Config
 	return func() tea.Msg {
-		info, err := manager.Probe(ctx, ref.URL)
+		info, err := manager.Probe(ctx, ref.URL, cfg)
 		if err != nil {
 			return probeErrMsg{seq: seq, ref: ref, err: err}
 		}

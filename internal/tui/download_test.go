@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/core"
 	"github.com/nnivxix/utub/internal/media"
 )
@@ -32,7 +33,7 @@ func newFakeEngine() *fakeEngine {
 	}
 }
 
-func (f *fakeEngine) Probe(context.Context, string) (media.MediaInfo, error) {
+func (f *fakeEngine) Probe(context.Context, string, config.Config) (media.MediaInfo, error) {
 	return f.info, nil
 }
 

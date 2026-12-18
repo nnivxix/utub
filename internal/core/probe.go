@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/media"
 )
 
@@ -45,7 +46,7 @@ type Prober struct {
 //
 // The URL is re-validated here rather than trusted: probe is reachable from the
 // API in M4, where the caller is HTTP and not the TUI's already-checked field.
-func (p Prober) Probe(ctx context.Context, rawURL string) (media.MediaInfo, error) {
+func (p Prober) Probe(ctx context.Context, rawURL string, cfg config.Config) (media.MediaInfo, error) {
 	ref, err := media.ParseURL(rawURL)
 	if err != nil {
 		return media.MediaInfo{}, err
@@ -63,7 +64,7 @@ func (p Prober) Probe(ctx context.Context, rawURL string) (media.MediaInfo, erro
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	stdout, stderr, err := run(ctx, bin, probeArgs(ref.URL)...)
+	stdout, stderr, err := run(ctx, bin, probeArgs(ref.URL, cfg)...)
 	if err != nil {
 		return media.MediaInfo{}, probeFailure(ref.URL, stderr, err)
 	}
@@ -73,8 +74,11 @@ func (p Prober) Probe(ctx context.Context, rawURL string) (media.MediaInfo, erro
 
 // probeArgs is the exact command line. --no-playlist keeps a watch URL with a
 // list= parameter from expanding into a playlist.
-func probeArgs(url string) []string {
-	return []string{"-J", "--no-playlist", "--no-warnings", "--no-progress", url}
+func probeArgs(url string, cfg config.Config) []string {
+	args := []string{"-J", "--no-playlist", "--no-warnings", "--no-progress"}
+	args = append(args, ChallengeArgs()...)
+	args = append(args, AuthArgs(cfg)...)
+	return append(args, url)
 }
 
 // probeJSON is the subset of yt-dlp's dump we consume. media.Format already

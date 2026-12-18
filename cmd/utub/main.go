@@ -216,6 +216,15 @@ func reportBinaries(set binmgr.Set) {
 	}
 	tw.Flush()
 
+	if name, path := binmgr.FindJSRuntime(); name != "" {
+		fmt.Printf("  js runtime  ok  %s  (%s)\n", path, name)
+	} else {
+		fmt.Println("  js runtime  missing  YouTube needs deno, node or bun to unlock formats")
+		for _, hint := range binmgr.JSRuntimeHints {
+			fmt.Printf("    %s\n", hint)
+		}
+	}
+
 	missing := set.Missing()
 	if len(missing) == 0 {
 		return

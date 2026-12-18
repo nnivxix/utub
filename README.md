@@ -145,6 +145,7 @@ filename_template    = "%(title)s [%(id)s].%(ext)s"
 default_audio_format = "original"    # original | m4a | mp3
 embed_thumbnail      = true          # cover art in MP3/M4A when the site has a thumbnail
 cookies_from_browser  = ""           # "", safari, chrome, firefox, … (for bot checks)
+cookie               = ""           # raw Cookie header from browser DevTools; wins over the line above
 ```
 
 Defaults: `~/Downloads` on macOS and Windows; on Linux `XDG_DOWNLOAD_DIR` is honoured, falling
