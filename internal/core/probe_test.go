@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/media"
 )
 
@@ -42,7 +43,7 @@ func TestProbeMapsVideoFixture(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(fixture(t, "video.json"), nil, nil, nil)}
-	info, err := p.Probe(context.Background(), "https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+	info, err := p.Probe(context.Background(), "https://www.youtube.com/watch?v=aqz-KE-bpKQ", config.Config{})
 	if err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}
@@ -89,7 +90,7 @@ func TestProbeMapsMusicSource(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(fixture(t, "music.json"), nil, nil, nil)}
-	info, err := p.Probe(context.Background(), "https://music.youtube.com/watch?v=kJQP7kiw5Fk")
+	info, err := p.Probe(context.Background(), "https://music.youtube.com/watch?v=kJQP7kiw5Fk", config.Config{})
 	if err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}
@@ -109,7 +110,7 @@ func TestProbeRejectsPlaylistDump(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(fixture(t, "playlist.json"), nil, nil, nil)}
-	_, err := p.Probe(context.Background(), "https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI")
+	_, err := p.Probe(context.Background(), "https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", config.Config{})
 
 	if !errors.Is(err, media.ErrPlaylistOnly) {
 		t.Fatalf("error = %v, want media.ErrPlaylistOnly", err)
@@ -120,7 +121,7 @@ func TestProbeRejectsEmptyFormats(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner([]byte(`{"_type":"video","id":"abc","title":"x","formats":[]}`), nil, nil, nil)}
-	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 
 	if !errors.Is(err, ErrNoFormats) {
 		t.Fatalf("error = %v, want ErrNoFormats", err)
@@ -131,7 +132,7 @@ func TestProbeRejectsMalformedJSON(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner([]byte(`{"_type":`), nil, nil, nil)}
-	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 
 	if !errors.Is(err, ErrBadProbe) {
 		t.Fatalf("error = %v, want ErrBadProbe", err)
@@ -142,7 +143,7 @@ func TestProbeRejectsEmptyStdout(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(nil, nil, nil, nil)}
-	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 
 	if !errors.Is(err, ErrBadProbe) {
 		t.Fatalf("error = %v, want ErrBadProbe", err)
@@ -155,7 +156,7 @@ func TestProbeRunsTheExpectedCommand(t *testing.T) {
 	var calls []call
 	p := Prober{Run: stubRunner(fixture(t, "video.json"), nil, nil, &calls)}
 
-	if _, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ?t=42"); err != nil {
+	if _, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ?t=42", config.Config{}); err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}
 
@@ -168,6 +169,7 @@ func TestProbeRunsTheExpectedCommand(t *testing.T) {
 	}
 
 	want := []string{"-J", "--no-playlist", "--no-warnings", "--no-progress",
+		"--remote-components", "ejs:github",
 		"https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=42"}
 	if strings.Join(got.args, " ") != strings.Join(want, " ") {
 		t.Fatalf("args = %q, want %q", got.args, want)
@@ -183,7 +185,7 @@ func TestProbeHonoursPinnedBinary(t *testing.T) {
 		Run: stubRunner(fixture(t, "video.json"), nil, nil, &calls),
 	}
 
-	if _, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ"); err != nil {
+	if _, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{}); err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}
 	if got := calls[0].name; got != "/opt/homebrew/bin/yt-dlp" {
@@ -197,7 +199,7 @@ func TestProbeSurfacesStderrOnFailure(t *testing.T) {
 	boom := errors.New("exit status 1")
 	p := Prober{Run: stubRunner(nil, []byte("\nERROR: [youtube] abc: Private video. Sign in if you've been granted access\nmore text\n"), boom, nil)}
 
-	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 	if err == nil {
 		t.Fatal("Probe() error = nil, want a failure")
 	}
@@ -216,7 +218,7 @@ func TestProbeCancellationIsNotAFailure(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(nil, nil, context.Canceled, nil)}
-	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ")
+	_, err := p.Probe(context.Background(), "https://youtu.be/aqz-KE-bpKQ", config.Config{})
 
 	if err == nil || !strings.Contains(err.Error(), "canceled") {
 		t.Fatalf("error = %v, want a cancellation message", err)
@@ -227,7 +229,7 @@ func TestProbeRejectsNonYouTubeURL(t *testing.T) {
 	t.Parallel()
 
 	p := Prober{Run: stubRunner(fixture(t, "video.json"), nil, nil, nil)}
-	_, err := p.Probe(context.Background(), "https://vimeo.com/12345")
+	_, err := p.Probe(context.Background(), "https://vimeo.com/12345", config.Config{})
 
 	if !errors.Is(err, media.ErrUnsupportedURL) {
 		t.Fatalf("error = %v, want media.ErrUnsupportedURL", err)
@@ -244,7 +246,7 @@ func TestProbeLive(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
-	info, err := (Prober{}).Probe(ctx, "https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+	info, err := (Prober{}).Probe(ctx, "https://www.youtube.com/watch?v=aqz-KE-bpKQ", config.Config{})
 	if err != nil {
 		t.Fatalf("Probe() error = %v", err)
 	}

@@ -251,6 +251,7 @@ filename_template    = "%(title)s [%(id)s].%(ext)s"
 default_audio_format = "original"    # original | m4a | mp3
 embed_thumbnail      = true          # cover art in MP3/M4A when a thumbnail exists
 cookies_from_browser  = ""           # empty = off; yt-dlp browser name when YouTube demands a sign-in
+cookie               = ""           # raw Cookie header (DevTools → Network); sent via --add-header, wins over the browser
 ```
 
 Download directory resolution order: `download_dir` → OS default (`~/Downloads`; Linux reads
@@ -260,7 +261,7 @@ Writes are atomic (temp file + rename). The directory is validated at save time 
 at download time, so a deleted folder fails loudly rather than halfway through a job.
 
 The TUI settings screen edits `download_dir`, `concurrent_fragments`, `downloader`,
-`default_audio_format`, `embed_thumbnail` and `cookies_from_browser`; the rest of the file is
+`default_audio_format`, `embed_thumbnail`, `cookies_from_browser` and `cookie`; the rest of the file is
 hand-edited.
 
 ## 10. Security model (web only)

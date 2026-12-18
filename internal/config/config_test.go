@@ -192,6 +192,8 @@ func TestValidate(t *testing.T) {
 			c.FilenameTemplate = "%(title)s.mp4"
 		}, "filename_template"},
 		{"cookies without spaces", func(c *Config) { c.CookiesFromBrowser = "firefox:default-release" }, ""},
+		{"cookie header multi-line", func(c *Config) { c.Cookie = "a=b\nc=d" }, "cookie"},
+		{"cookie truncated by devtools", func(c *Config) { c.Cookie = "a=b…" }, "cookie"},
 		{"cookies with spaces", func(c *Config) { c.CookiesFromBrowser = "safari profile" }, "cookies_from_browser"},
 	}
 

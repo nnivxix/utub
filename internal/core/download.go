@@ -97,9 +97,8 @@ func (e Executor) Args(req Request) []string {
 		args = append(args, "--merge-output-format", "mp4")
 	}
 
-	if browser := strings.TrimSpace(req.Config.CookiesFromBrowser); browser != "" {
-		args = append(args, "--cookies-from-browser", browser)
-	}
+	args = append(args, ChallengeArgs()...)
+	args = append(args, AuthArgs(req.Config)...)
 
 	if e.useAria2c(req.Config) {
 		// -x16 -s16: sixteen connections split over sixteen segments of 1 MiB.

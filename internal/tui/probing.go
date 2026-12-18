@@ -75,7 +75,9 @@ func humanProbeError(err error) string {
 func humanEngineError(err error) string {
 	switch {
 	case errors.Is(err, core.ErrBotCheck):
-		return "YouTube wants a sign-in check — try again in a minute"
+		return "YouTube wants a sign-in check — paste your browser Cookie header in Settings (ctrl+s)"
+	case errors.Is(err, core.ErrNoFormats):
+		return "YouTube gave no downloadable formats — update yt-dlp (yt-dlp -U, or pip/brew upgrade) and keep deno/node installed"
 	case errors.Is(err, core.ErrPrivate):
 		return "that video is private"
 	case errors.Is(err, core.ErrAgeRestricted):

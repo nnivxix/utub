@@ -23,7 +23,7 @@ type fakeManager struct {
 	err  error
 }
 
-func (f fakeManager) Probe(context.Context, string) (media.MediaInfo, error) {
+func (f fakeManager) Probe(context.Context, string, config.Config) (media.MediaInfo, error) {
 	if f.err != nil {
 		return media.MediaInfo{}, f.err
 	}

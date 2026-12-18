@@ -22,6 +22,7 @@ type settingsModel struct {
 	dir       string        // bound to the directory input
 	fragments string        // bound to the fragment-count input
 	cookies   string        // bound to the cookies-from-browser input
+	cookie    string        // bound to the pasted Cookie header input
 
 	width  int
 	height int
@@ -37,6 +38,7 @@ func newSettings(keys keyMap, cfg config.Config) *settingsModel {
 		dir:       cfg.DownloadDir,
 		fragments: strconv.Itoa(cfg.ConcurrentFragments),
 		cookies:   cfg.CookiesFromBrowser,
+		cookie:    cfg.Cookie,
 	}
 	model.build()
 	return model
@@ -107,6 +109,13 @@ func (s *settingsModel) build() {
 				Title("Cookies from browser").
 				Description("e.g. safari, chrome, firefox:default — empty turns it off").
 				Value(&s.cookies),
+
+			huh.NewInput().
+				Key("cookie").
+				Title("Cookie header").
+				Description("YouTube → DevTools → Network → any request → copy the Cookie header; wins over the browser above").
+				EchoMode(huh.EchoModePassword).
+				Value(&s.cookie),
 		),
 	).WithWidth(s.formWidth())
 }
@@ -156,6 +165,7 @@ func (s *settingsModel) save() (*settingsModel, tea.Cmd) {
 	cfg := s.cfg
 	cfg.DownloadDir = strings.TrimSpace(s.dir)
 	cfg.CookiesFromBrowser = strings.TrimSpace(s.cookies)
+	cfg.Cookie = strings.TrimSpace(s.cookie)
 
 	fragments, err := strconv.Atoi(strings.TrimSpace(s.fragments))
 	if err != nil {

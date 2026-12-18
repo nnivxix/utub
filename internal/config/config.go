@@ -59,6 +59,7 @@ type Config struct {
 	DefaultAudioFormat  string `toml:"default_audio_format"`
 	EmbedThumbnail      bool   `toml:"embed_thumbnail"`
 	CookiesFromBrowser  string `toml:"cookies_from_browser"`
+	Cookie              string `toml:"cookie"` // raw Cookie header copied from browser devtools; wins over cookies_from_browser
 }
 
 // Default returns the configuration used when no file exists yet.
@@ -202,6 +203,17 @@ func (c Config) Validate() error {
 	if strings.ContainsAny(c.CookiesFromBrowser, " \t\r\n") {
 		return fmt.Errorf("config: cookies_from_browser must be a browser name without spaces, got %q",
 			c.CookiesFromBrowser)
+	}
+
+	if strings.ContainsAny(c.Cookie, "\r\n") {
+		return errors.New("config: cookie must be a single line (the value of the Cookie request header)")
+	}
+
+	for _, r := range c.Cookie {
+		if r < 0x20 || r > 0x7e {
+			return fmt.Errorf("config: cookie contains %q, which is not valid in a Cookie header; "+
+				"DevTools shortened a long value with \"…\" — use right-click → Copy Value instead of selecting the text", r)
+		}
 	}
 
 	return nil

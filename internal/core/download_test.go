@@ -56,6 +56,7 @@ func TestExecutorArgsVideo(t *testing.T) {
 		"--fragment-retries", "10",
 		"--continue",
 		"--merge-output-format", "mp4",
+		"--remote-components", "ejs:github",
 		req.URL,
 	}
 
@@ -144,6 +145,41 @@ func TestExecutorArgsCookies(t *testing.T) {
 	got := Executor{}.Args(req)
 	if !containsSequence(got, "--cookies-from-browser", "safari") {
 		t.Errorf("cookies flag missing from %q", got)
+	}
+}
+
+func TestExecutorArgsCookieHeaderWinsOverBrowser(t *testing.T) {
+	req := videoRequest(t)
+	req.Config.CookiesFromBrowser = "safari"
+	req.Config.Cookie = "Cookie: SID=abc; HSID=def"
+
+	got := Executor{}.Args(req)
+	if !containsSequence(got, "--add-header", "Cookie:SID=abc; HSID=def") {
+		t.Errorf("cookie header missing from %q", got)
+	}
+	if containsSequence(got, "--cookies-from-browser", "safari") {
+		t.Errorf("browser cookies should be skipped when a header is set: %q", got)
+	}
+}
+
+func TestChallengeSolverFlagEverywhere(t *testing.T) {
+	probe := probeArgs("https://youtu.be/x", config.Config{})
+	if !containsSequence(probe, "--remote-components", "ejs:github") {
+		t.Errorf("probe args lack the solver flag: %q", probe)
+	}
+	dl := Executor{}.Args(videoRequest(t))
+	if !containsSequence(dl, "--remote-components", "ejs:github") {
+		t.Errorf("download args lack the solver flag: %q", dl)
+	}
+}
+
+func TestProbeArgsCarryCookie(t *testing.T) {
+	got := probeArgs("https://youtu.be/x", config.Config{Cookie: "SID=abc"})
+	if !containsSequence(got, "--add-header", "Cookie:SID=abc") {
+		t.Errorf("probe args lack the cookie: %q", got)
+	}
+	if got[len(got)-1] != "https://youtu.be/x" {
+		t.Errorf("url must stay last: %q", got)
 	}
 }
 

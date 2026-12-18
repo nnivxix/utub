@@ -84,6 +84,8 @@ var cliRules = []struct {
 	{ErrAgeRestricted, "age-restricted"},
 	{ErrBotCheck, "not a bot"},
 	{ErrBotCheck, "sign in to confirm"},
+	{ErrNoFormats, "requested format is not available"},
+	{ErrNoFormats, "only images are available"},
 	{ErrPrivate, "private video"},
 	{ErrGeoBlocked, "available in your country"},
 	{ErrGeoBlocked, "available in your region"},
