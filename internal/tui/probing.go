@@ -66,7 +66,7 @@ func humanProbeError(err error) string {
 	if msg == "" {
 		msg = "could not read this video — " + firstLine(err.Error())
 	}
-	return msg + " (enter to retry)"
+	return msg + "\n   Press enter to retry."
 }
 
 // humanEngineError translates core's classified sentinels, or returns "" when
@@ -75,9 +75,9 @@ func humanProbeError(err error) string {
 func humanEngineError(err error) string {
 	switch {
 	case errors.Is(err, core.ErrBotCheck):
-		return "YouTube wants a sign-in check — paste your browser Cookie header in Settings (ctrl+s)"
+		return cookieSteps
 	case errors.Is(err, core.ErrNoFormats):
-		return "YouTube gave no downloadable formats — update yt-dlp (yt-dlp -U, or pip/brew upgrade) and keep deno/node installed"
+		return noFormatsSteps
 	case errors.Is(err, core.ErrPrivate):
 		return "that video is private"
 	case errors.Is(err, core.ErrAgeRestricted):
@@ -101,3 +101,23 @@ func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 	return strings.TrimSpace(line)
 }
+
+// cookieSteps is shown when YouTube's "confirm you're not a bot" check blocks a
+// request: either no cookie is saved or the saved one expired. It is the same
+// on every OS; only the DevTools shortcut differs.
+const cookieSteps = `YouTube wants you to sign in — your cookie is missing or has expired.
+   Get a fresh one:
+   1. Open youtube.com in your browser, signed in to your account
+   2. Open DevTools (F12, or Cmd+Option+I on Mac) → Network tab, then reload the page
+   3. Click the first request to www.youtube.com → Headers → Request Headers
+   4. Right-click the "Cookie" row → Copy Value (do not drag-select: long values get cut with "…")
+   5. Back here press ctrl+s, paste it into "Cookie header", press ctrl+s again to save
+   6. Come back to the link field and retry`
+
+// noFormatsSteps is shown when yt-dlp can reach the video but YouTube returns
+// only thumbnails, which means yt-dlp could not solve YouTube's JS challenge.
+const noFormatsSteps = `YouTube returned no downloadable formats (only thumbnails).
+   This is almost always an outdated yt-dlp or a missing JavaScript runtime:
+   1. Update yt-dlp:  yt-dlp -U   (or: pip install -U yt-dlp / brew upgrade yt-dlp)
+   2. Install deno or node if "utub --doctor" lists the js runtime as missing
+   3. Retry`
