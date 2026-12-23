@@ -10,8 +10,9 @@ permissions:
 
 jobs:
   goreleaser:
-    # macOS is required for universal_binaries: the pipe shells out to lipo.
-    runs-on: macos-latest
+    # Linux is enough: Go cross-compiles every target, and goreleaser writes
+    # the macOS universal binary itself (no lipo). macOS runners often queue.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
