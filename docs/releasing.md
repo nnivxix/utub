@@ -3,7 +3,7 @@
 Applies to the current setup: TUI-only `cmd/utub`, tag-driven GitHub Actions release,
 no Homebrew/Scoop/winget publishers.
 
-Last updated: 2026-11-02 — current tag `v0.1.1`.
+Last updated: 2026-12-23 — current tag `v0.2.0`.
 
 ---
 

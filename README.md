@@ -6,7 +6,7 @@ Paste a link, pick a format, download it — chunked, in parallel, straight to `
 No browser, no ads, no Electron.
 
 ```
-utub 0.1.1 ──────────────────────────────────────────────── ~/Downloads
+utub 0.2.0 ──────────────────────────────────────────────── ~/Downloads
 Paste a YouTube or YouTube Music link
 
 ╭──────────────────────────────────────────────────────────────────╮
@@ -114,7 +114,7 @@ go install github.com/nnivxix/utub/cmd/utub@latest
 Close any running `utub` first on Windows. To stay on a specific release, pin it:
 
 ```bash
-go install github.com/nnivxix/utub/cmd/utub@v0.1.1
+go install github.com/nnivxix/utub/cmd/utub@v0.2.0
 ```
 
 Prebuilt archives for machines without Go are on the
