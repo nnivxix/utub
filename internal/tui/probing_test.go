@@ -135,7 +135,7 @@ func TestHumanProbeError(t *testing.T) {
 		err  error
 		want string
 	}{
-		{core.ErrBotCheck, "Copy Value"},
+		{core.ErrBotCheck, "Sign in to youtube.com"},
 		{core.ErrNoFormats, "yt-dlp -U"},
 		{core.ErrPrivate, "private"},
 		{core.ErrAgeRestricted, "age-restricted"},

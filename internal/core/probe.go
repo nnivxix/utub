@@ -40,6 +40,10 @@ func execRunner(ctx context.Context, name string, args ...string) ([]byte, []byt
 type Prober struct {
 	Bin string // path to yt-dlp; "" means "yt-dlp" from PATH
 	Run runner // nil means run the real process
+
+	// Auth, when set, borrows a browser session if YouTube shows the sign-in
+	// check and no cookie is configured.
+	Auth *AutoAuth
 }
 
 // Probe runs `yt-dlp -J` and maps the result into a MediaInfo.
@@ -64,9 +68,24 @@ func (p Prober) Probe(ctx context.Context, rawURL string, cfg config.Config) (me
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	stdout, stderr, err := run(ctx, bin, probeArgs(ref.URL, cfg)...)
+	first := probeArgsWith(ref.URL, cfg, "")
+	if b := p.Auth.Browser(); b != "" {
+		first = probeArgsWith(ref.URL, withoutAuth(cfg), b)
+	}
+	stdout, stderr, err := run(ctx, bin, first...)
 	if err != nil {
-		return media.MediaInfo{}, probeFailure(ref.URL, stderr, err)
+		failure := probeFailure(ref.URL, stderr, err)
+		failure = p.Auth.retryWithBrowsers(ctx, cfg, failure, func(extra []string) error {
+			out, errOut, runErr := run(ctx, bin, probeArgsWith(ref.URL, withoutAuth(cfg), "", extra...)...)
+			if runErr != nil {
+				return probeFailure(ref.URL, errOut, runErr)
+			}
+			stdout = out
+			return nil
+		})
+		if failure != nil {
+			return media.MediaInfo{}, failure
+		}
 	}
 
 	return parseProbe(stdout, ref)
@@ -74,10 +93,19 @@ func (p Prober) Probe(ctx context.Context, rawURL string, cfg config.Config) (me
 
 // probeArgs is the exact command line. --no-playlist keeps a watch URL with a
 // list= parameter from expanding into a playlist.
-func probeArgs(url string, cfg config.Config) []string {
+func probeArgs(url string, cfg config.Config) []string { return probeArgsWith(url, cfg, "") }
+
+// probeArgsWith adds a remembered browser session (used only when no cookie is
+// configured) and any extra flags before the URL.
+func probeArgsWith(url string, cfg config.Config, browser string, extra ...string) []string {
 	args := []string{"-J", "--no-playlist", "--no-warnings", "--no-progress"}
 	args = append(args, ChallengeArgs()...)
-	args = append(args, AuthArgs(cfg)...)
+	if explicit := AuthArgs(cfg); explicit != nil {
+		args = append(args, explicit...)
+	} else if browser != "" {
+		args = append(args, "--cookies-from-browser", browser)
+	}
+	args = append(args, extra...)
 	return append(args, url)
 }
 

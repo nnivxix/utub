@@ -60,18 +60,29 @@ The trade-off is stated in the UI rather than hidden: YouTube only serves H.264 
 
 ## Requirements
 
-| | |
-|---|---|
-| Go | 1.27+ (build only) |
-| [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) | required — extraction |
-| [`ffmpeg`](https://ffmpeg.org) | required — muxing and audio conversion |
-| `aria2c` | optional — multi-connection downloads |
+|                                              |                                        |
+| -------------------------------------------- | -------------------------------------- |
+| Go                                           | 1.27+ (build only)                     |
+| [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) | required — extraction                  |
+| [`ffmpeg`](https://ffmpeg.org)               | required — muxing and audio conversion |
+| `aria2c`                                     | optional — multi-connection downloads  |
 
 ```bash
 brew install yt-dlp ffmpeg        # macOS
 sudo apt install yt-dlp ffmpeg    # Debian/Ubuntu
 pipx install yt-dlp               # any platform, keeps it current
 ```
+
+You don't have to set these up before the first run: if anything is missing, `utub` opens a
+setup screen with the exact install command for your OS and continues by itself as soon as
+the tool is on PATH. A JavaScript runtime (`deno`, `node` or `bun`) is also recommended,
+because YouTube needs one to unlock formats; the setup screen offers it but lets you skip.
+
+**No cookies to paste.** When YouTube asks you to "confirm you're not a bot", `utub` borrows
+the session from a browser you are signed in to (Firefox, Chrome, Brave, Edge, Vivaldi,
+Opera, Chromium or Safari) and remembers which one worked. Just be signed in to YouTube in
+one of them. On macOS, Chromium browsers may show a one-time keychain prompt, and Safari
+needs Full Disk Access for your terminal, so Firefox is tried first.
 
 Keep `yt-dlp` current (`yt-dlp -U`). When YouTube changes something, that release is what
 fixes it — not this repo.
@@ -120,16 +131,16 @@ utub --dir ~/Movies  # override the download directory for this run
 
 ### Keys
 
-| Key | Action |
-|---|---|
-| `enter` | probe the pasted URL / confirm selection |
-| `tab` | switch Video / Audio |
-| `j` `k` / arrows | move in the format list |
-| `d` | change destination for this download |
-| `s` | settings |
-| `esc` | back / cancel the running download |
-| `?` | help |
-| `q` | quit |
+| Key              | Action                                   |
+| ---------------- | ---------------------------------------- |
+| `enter`          | probe the pasted URL / confirm selection |
+| `tab`            | switch Video / Audio                     |
+| `j` `k` / arrows | move in the format list                  |
+| `d`              | change destination for this download     |
+| `s`              | settings                                 |
+| `esc`            | back / cancel the running download       |
+| `?`              | help                                     |
+| `q`              | quit                                     |
 
 ## Configuration
 
@@ -144,8 +155,8 @@ downloader           = "auto"        # auto | builtin | aria2c
 filename_template    = "%(title)s [%(id)s].%(ext)s"
 default_audio_format = "original"    # original | m4a | mp3
 embed_thumbnail      = true          # cover art in MP3/M4A when the site has a thumbnail
-cookies_from_browser  = ""           # "", safari, chrome, firefox, … (for bot checks)
-cookie               = ""           # raw Cookie header from browser DevTools; wins over the line above
+cookies_from_browser  = ""           # optional; "" = utub finds your signed-in browser itself
+cookie               = ""           # advanced, almost never needed; wins over the line above
 ```
 
 Defaults: `~/Downloads` on macOS and Windows; on Linux `XDG_DOWNLOAD_DIR` is honoured, falling
@@ -154,11 +165,11 @@ starts.
 
 ## Roadmap
 
-| Surface | Status | How |
-|---|---|---|
-| **TUI** (`utub`) | screens done, engine pending (M1) | Bubble Tea v2 |
-| **Web** (`utubd`) | specified → [web/README.md](web/README.md) | self-hosted, Vue 3 SPA, `127.0.0.1:8080`, bearer token |
-| **Desktop** | specified → [desktop/README.md](desktop/README.md) | Wails v3, same SPA, no open port |
+| Surface           | Status                                             | How                                                    |
+| ----------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| **TUI** (`utub`)  | screens done, engine pending (M1)                  | Bubble Tea v2                                          |
+| **Web** (`utubd`) | specified → [web/README.md](web/README.md)         | self-hosted, Vue 3 SPA, `127.0.0.1:8080`, bearer token |
+| **Desktop**       | specified → [desktop/README.md](desktop/README.md) | Wails v3, same SPA, no open port                       |
 
 The web version is **single-user and self-hosted**: files land on the server's disk, not
 yours. It is not, and won't become, a public multi-user service.

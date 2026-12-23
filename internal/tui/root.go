@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/nnivxix/utub/internal/binmgr"
 	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/core"
 	"github.com/nnivxix/utub/internal/media"
@@ -25,6 +26,7 @@ const (
 	screenFormats
 	screenProgress
 	screenSettings
+	screenSetup
 )
 
 func (s screen) String() string {
@@ -37,6 +39,8 @@ func (s screen) String() string {
 		return "progress"
 	case screenSettings:
 		return "settings"
+	case screenSetup:
+		return "setup"
 	default:
 		return "home"
 	}
@@ -53,6 +57,15 @@ type Deps struct {
 	// Demo keeps the TUI on canned media and the local progress ticker, so
 	// layout work needs neither the network nor yt-dlp. Set by --demo.
 	Demo bool
+
+	// Tools is the scan of yt-dlp/ffmpeg taken at launch; when a required one
+	// is missing the TUI opens on the setup screen. The zero value means
+	// "nothing to report" and skips the screen. Recheck rescans PATH.
+	// NeedJS adds the JavaScript runtime (deno/node/bun) to that gate; it can be
+	// skipped with enter.
+	Tools   binmgr.Set
+	NeedJS  bool
+	Recheck func() binmgr.Set
 
 	// Reveal opens a finished file in the OS file manager. Nil means
 	// platform.Reveal; tests inject a recorder.
@@ -71,6 +84,7 @@ type root struct {
 	formats  formatsModel
 	progress progressModel
 	settings *settingsModel
+	setup    setupModel
 
 	ref media.Ref // last link the user submitted
 
@@ -89,12 +103,20 @@ type root struct {
 
 func newRoot(deps Deps) root {
 	keys := defaultKeyMap()
-	return root{deps: deps, keys: keys, home: newHome(keys)}
+	r := root{deps: deps, keys: keys, home: newHome(keys)}
+	if !deps.Demo && (deps.Tools.Ready() != nil || deps.NeedJS) {
+		r.screen = screenSetup
+		r.setup = newSetup(deps.Tools, deps.NeedJS)
+	}
+	return r
 }
 
 func (r root) Init() tea.Cmd {
 	// Ask for the terminal background so the palette can adapt; bubbletea
 	// replies with tea.BackgroundColorMsg.
+	if r.screen == screenSetup {
+		return tea.Batch(setupTick(), tea.RequestBackgroundColor)
+	}
 	return tea.Batch(r.home.Init(), tea.RequestBackgroundColor)
 }
 
@@ -106,6 +128,41 @@ func (r root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case navigateMsg:
 		return r.navigate(msg)
+
+	case setupTickMsg:
+		if r.screen != screenSetup {
+			return r, nil
+		}
+		recheck, needJS := r.deps.Recheck, r.deps.NeedJS
+		return r, func() tea.Msg {
+			if recheck == nil {
+				return setupTickMsg{}
+			}
+			if needJS {
+				name, _ := binmgr.FindJSRuntime()
+				needJS = name == ""
+			}
+			return setupCheckMsg{set: recheck(), needJS: needJS}
+		}
+
+	case setupCheckMsg:
+		if r.screen != screenSetup {
+			return r, nil
+		}
+		r.setup = newSetup(msg.set, msg.needJS)
+		if r.setup.ready() {
+			r.screen = screenHome
+			r.home, _ = r.home.Update(noticeMsg{text: "ready — yt-dlp and ffmpeg found"})
+			return r, r.home.Init()
+		}
+		return r, setupTick()
+
+	case clipboardMsg:
+		// The clipboard read starts at launch; it belongs to home even when
+		// another screen is up by the time it answers.
+		var cmd tea.Cmd
+		r.home, cmd = r.home.Update(msg)
+		return r, cmd
 
 	case probeDoneMsg:
 		if r.screen != screenProbing || msg.seq != r.probeSeq {
@@ -172,6 +229,12 @@ func (r root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		r.progress, cmd = r.progress.Update(msg)
 	case screenSettings:
 		r.settings, cmd = r.settings.Update(msg)
+	case screenSetup:
+		// Ticks and rescans are handled above; enter skips the optional runtime.
+		if press, ok := msg.(tea.KeyPressMsg); ok && key.Matches(press, r.keys.Submit) && r.setup.canSkip() {
+			r.screen = screenHome
+			return r, r.home.Init()
+		}
 	default:
 		r.home, cmd = r.home.Update(msg)
 	}
@@ -379,6 +442,9 @@ func (r root) back() (tea.Model, tea.Cmd) {
 		r.progress = r.progress.requestCancel()
 		return r, nil
 
+	case screenSetup:
+		return r, r.shutdown()
+
 	case screenHome:
 		if r.home.empty() {
 			return r, r.shutdown()
@@ -418,6 +484,8 @@ func (r root) render() string {
 
 func (r root) body() string {
 	switch r.screen {
+	case screenSetup:
+		return r.setup.View()
 	case screenProbing:
 		return r.probing.View()
 	case screenFormats:
@@ -455,6 +523,11 @@ func (r root) header() string {
 
 func (r root) footer() string {
 	switch r.screen {
+	case screenSetup:
+		if r.setup.canSkip() {
+			return helpLine(r.keys.Submit, r.keys.Quit)
+		}
+		return helpLine(r.keys.Quit)
 	case screenProbing:
 		return helpLine(r.keys.Back, r.keys.Quit)
 	case screenFormats:

@@ -49,6 +49,10 @@ type Executor struct {
 	Bin    string // path to yt-dlp; "" means "yt-dlp" from PATH
 	Aria2c string // path to aria2c; "" means "not installed"
 
+	// Auth supplies the browser session the probe found, so a download
+	// continues with the same sign-in. Nil means explicit settings only.
+	Auth *AutoAuth
+
 	// NewCmd builds the subprocess. Injected so tests can drive a shell script
 	// instead of yt-dlp, the same seam Prober.Run uses for probing.
 	NewCmd func(ctx context.Context, name string, args ...string) *exec.Cmd
@@ -98,7 +102,7 @@ func (e Executor) Args(req Request) []string {
 	}
 
 	args = append(args, ChallengeArgs()...)
-	args = append(args, AuthArgs(req.Config)...)
+	args = append(args, authArgs(req.Config, e.Auth)...)
 
 	if e.useAria2c(req.Config) {
 		// -x16 -s16: sixteen connections split over sixteen segments of 1 MiB.
