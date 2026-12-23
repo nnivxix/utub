@@ -106,14 +106,14 @@ func (s *settingsModel) build() {
 
 			huh.NewInput().
 				Key("cookies").
-				Title("Cookies from browser").
-				Description("e.g. safari, chrome, firefox:default — empty turns it off").
+				Title("Cookies from browser (optional)").
+				Description("leave empty: utub finds your signed-in browser by itself when YouTube asks. e.g. chrome, firefox:default").
 				Value(&s.cookies),
 
 			huh.NewInput().
 				Key("cookie").
-				Title("Cookie header").
-				Description("YouTube → DevTools → Network → any request → copy the Cookie header; wins over the browser above").
+				Title("Cookie header (advanced, optional)").
+				Description("rarely needed — only if browser cookies cannot be read; wins over the browser above").
 				EchoMode(huh.EchoModePassword).
 				Value(&s.cookie),
 		),

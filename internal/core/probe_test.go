@@ -258,3 +258,83 @@ func TestProbeLive(t *testing.T) {
 		t.Fatalf("live probe returned nothing usable: %+v", info)
 	}
 }
+
+func TestProbeBorrowsBrowserSessionOnBotCheck(t *testing.T) {
+	t.Parallel()
+
+	botCheck := []byte("ERROR: [youtube] x: Sign in to confirm you're not a bot")
+	good := fixture(t, "video.json")
+
+	var tried []string
+	run := func(_ context.Context, _ string, args ...string) ([]byte, []byte, error) {
+		browser := ""
+		for i, a := range args {
+			if a == "--cookies-from-browser" {
+				browser = args[i+1]
+			}
+		}
+		tried = append(tried, browser)
+		switch browser {
+		case "chrome":
+			return good, nil, nil
+		case "firefox":
+			return nil, []byte("ERROR: could not find firefox cookies database"), errors.New("exit 1")
+		default:
+			return nil, botCheck, errors.New("exit 1")
+		}
+	}
+
+	auth := &AutoAuth{Browsers: []string{"firefox", "chrome", "brave"}}
+	p := Prober{Run: run, Auth: auth}
+	if _, err := p.Probe(context.Background(), "https://www.youtube.com/watch?v=aqz-KE-bpKQ", config.Config{}); err != nil {
+		t.Fatalf("Probe() error = %v", err)
+	}
+	if got := strings.Join(tried, ","); got != ",firefox,chrome" {
+		t.Errorf("tried = %q, want plain run then firefox then chrome", got)
+	}
+	if auth.Browser() != "chrome" {
+		t.Errorf("remembered browser = %q, want chrome", auth.Browser())
+	}
+
+	// The download that follows reuses the session without searching again.
+	args := Executor{Auth: auth}.Args(Request{URL: "https://www.youtube.com/watch?v=aqz-KE-bpKQ", Config: config.Default()})
+	if !strings.Contains(strings.Join(args, " "), "--cookies-from-browser chrome") {
+		t.Errorf("download args lack the remembered browser: %v", args)
+	}
+}
+
+func TestProbeReplacesExpiredCookieWithBrowserSession(t *testing.T) {
+	t.Parallel()
+
+	good := fixture(t, "video.json")
+	run := func(_ context.Context, _ string, args ...string) ([]byte, []byte, error) {
+		joined := strings.Join(args, " ")
+		if strings.Contains(joined, "--cookies-from-browser firefox") && !strings.Contains(joined, "Cookie:") {
+			return good, nil, nil
+		}
+		return nil, []byte("ERROR: Sign in to confirm you're not a bot"), errors.New("exit 1")
+	}
+	auth := &AutoAuth{Browsers: []string{"firefox"}}
+	p := Prober{Run: run, Auth: auth}
+
+	if _, err := p.Probe(context.Background(), "https://www.youtube.com/watch?v=aqz-KE-bpKQ", config.Config{Cookie: "stale=1"}); err != nil {
+		t.Fatalf("Probe() error = %v, want the browser to rescue an expired cookie", err)
+	}
+	args := Executor{Auth: auth}.Args(Request{URL: "https://www.youtube.com/watch?v=aqz-KE-bpKQ", Config: func() config.Config { c := config.Default(); c.Cookie = "stale=1"; return c }()})
+	joined := strings.Join(args, " ")
+	if strings.Contains(joined, "Cookie:") || !strings.Contains(joined, "--cookies-from-browser firefox") {
+		t.Errorf("download should use the browser, not the stale cookie: %v", args)
+	}
+}
+
+func TestProbeKeepsBotCheckWhenNoBrowserHelps(t *testing.T) {
+	t.Parallel()
+
+	run := stubRunner(nil, []byte("ERROR: Sign in to confirm you're not a bot"), errors.New("exit 1"), nil)
+	p := Prober{Run: run, Auth: &AutoAuth{Browsers: []string{"chrome", "firefox"}}}
+
+	_, err := p.Probe(context.Background(), "https://www.youtube.com/watch?v=aqz-KE-bpKQ", config.Config{})
+	if !errors.Is(err, ErrBotCheck) {
+		t.Fatalf("err = %v, want ErrBotCheck", err)
+	}
+}

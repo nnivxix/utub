@@ -9,6 +9,7 @@ import (
 
 	"github.com/nnivxix/utub/internal/core"
 	"github.com/nnivxix/utub/internal/media"
+	"github.com/nnivxix/utub/internal/platform"
 )
 
 // probingModel is the wait between submitting a link and showing the format
@@ -89,7 +90,7 @@ func humanEngineError(err error) string {
 	case errors.Is(err, core.ErrHTTPStatus):
 		return "YouTube returned an HTTP error — try again"
 	case errors.Is(err, core.ErrMissingFFmpeg):
-		return "ffmpeg is missing — install it to mux downloads"
+		return "ffmpeg is missing — install it (" + platform.InstallCommand("ffmpeg") + ") and retry"
 	default:
 		return ""
 	}
@@ -103,16 +104,13 @@ func firstLine(s string) string {
 }
 
 // cookieSteps is shown when YouTube's "confirm you're not a bot" check blocks a
-// request: either no cookie is saved or the saved one expired. It is the same
-// on every OS; only the DevTools shortcut differs.
-const cookieSteps = `YouTube wants you to sign in — your cookie is missing or has expired.
-   Get a fresh one:
-   1. Open youtube.com in your browser, signed in to your account
-   2. Open DevTools (F12, or Cmd+Option+I on Mac) → Network tab, then reload the page
-   3. Click the first request to www.youtube.com → Headers → Request Headers
-   4. Right-click the "Cookie" row → Copy Value (do not drag-select: long values get cut with "…")
-   5. Back here press ctrl+s, paste it into "Cookie header", press ctrl+s again to save
-   6. Come back to the link field and retry`
+// request and utub could not borrow a session from any installed browser.
+// Normally that never appears: the engine reads the browser's cookies itself.
+const cookieSteps = `YouTube wants you to sign in, and utub could not use a browser session.
+   1. Sign in to youtube.com in Chrome, Firefox, Edge, Brave or Safari on this computer
+   2. Press enter to retry — utub picks up the session by itself
+      (macOS may ask to allow keychain access; Safari needs Full Disk Access for your terminal)
+   Advanced: ctrl+s → settings lets you pick a browser or paste a Cookie header.`
 
 // noFormatsSteps is shown when yt-dlp can reach the video but YouTube returns
 // only thumbnails, which means yt-dlp could not solve YouTube's JS challenge.

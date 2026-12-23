@@ -18,6 +18,7 @@ import (
 	"github.com/nnivxix/utub/internal/binmgr"
 	"github.com/nnivxix/utub/internal/config"
 	"github.com/nnivxix/utub/internal/core"
+	"github.com/nnivxix/utub/internal/platform"
 	"github.com/nnivxix/utub/internal/tui"
 )
 
@@ -70,8 +71,13 @@ func runTUI(demo bool) int {
 		return 1
 	}
 
+	engine, tools := engineFor(demo)
+	jsName, _ := binmgr.FindJSRuntime()
 	deps := tui.Deps{
-		Manager: engineFor(demo),
+		Manager: engine,
+		Tools:   tools,
+		NeedJS:  !demo && jsName == "",
+		Recheck: recheckTools,
 		Config:  cfg,
 		DestDir: dir,
 		Version: version,
@@ -86,24 +92,35 @@ func runTUI(demo bool) int {
 
 // engineFor builds the engine the TUI talks to. --demo never probes or
 // downloads, so it skips the binary scan and opens instantly.
-func engineFor(demo bool) core.Manager {
+func engineFor(demo bool) (core.Manager, binmgr.Set) {
 	if demo {
-		return &core.Engine{}
+		return &core.Engine{}, binmgr.Set{}
 	}
 	return newEngine()
+}
+
+// recheckTools rescans PATH for the TUI's setup screen.
+func recheckTools() binmgr.Set {
+	ctx, cancel := context.WithTimeout(context.Background(), doctorTimeout)
+	defer cancel()
+	return binmgr.Locate(ctx)
 }
 
 // newEngine resolves the sidecar binaries once, so probing and downloading use
 // the same paths and the executor can auto-upgrade to aria2c when it exists.
 // A missing binary is not fatal here: the first probe or download reports it as
-// a readable error, and --doctor is the place that exits non-zero.
-func newEngine() *core.Engine {
+// a readable error, and --doctor is the place that exits non-zero. The scan is
+// returned so the TUI can open its setup screen instead.
+func newEngine() (*core.Engine, binmgr.Set) {
 	ctx, cancel := context.WithTimeout(context.Background(), doctorTimeout)
 	defer cancel()
 
 	set := binmgr.Locate(ctx)
 
 	engine := &core.Engine{}
+	auth := &core.AutoAuth{Browsers: platform.InstalledBrowsers()}
+	engine.Prober.Auth = auth
+	engine.Executor.Auth = auth
 	if set.YTDLP.Available() {
 		engine.Prober.Bin = set.YTDLP.Path
 		engine.Executor.Bin = set.YTDLP.Path
@@ -111,7 +128,7 @@ func newEngine() *core.Engine {
 	if set.Aria2c.Available() {
 		engine.Executor.Aria2c = set.Aria2c.Path
 	}
-	return engine
+	return engine, set
 }
 
 func usage() {
